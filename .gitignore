@@ -1,0 +1,17 @@
+# Maven / build
+target/
+out/
+build/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# System
+.DS_Store
+Thumbs.db

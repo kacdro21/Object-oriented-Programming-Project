@@ -1,0 +1,223 @@
+@startuml
+
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam packageStyle folder
+skinparam shadowing false
+hide empty members
+top to bottom direction
+
+package model {
+  class Position <<record>> {
+    +x : int
+    +y : int
+    +translate(dx : int, dy : int) : Position
+    +plus(offset : Position) : Position
+  }
+  interface BoardView {
+    +getWidth() : int
+    +getHeight() : int
+    +isAlive(x : int, y : int) : boolean
+    +isAlive(p : Position) : boolean
+    +contains(x : int, y : int) : boolean
+    +countAlive() : int
+  }
+  class Board {
+    -width : int
+    -height : int
+    -cells : boolean[]
+    +Board(width : int, height : int)
+    +setAlive(x : int, y : int, alive : boolean)
+    +toggle(x : int, y : int)
+    +clear()
+    +copyFrom(other : Board)
+    +copy() : Board
+    +resized(width : int, height : int) : Board
+    -indexOf(x : int, y : int) : int
+  }
+}
+
+package rules {
+  interface Rule {
+    +nextState(alive : boolean, aliveNeighbours : int) : boolean
+    +getName() : String
+    +getNotation() : String
+  }
+  class LifeLikeRule <<final>> {
+    +{static} MAX_NEIGHBOURS : int
+    -name : String
+    -birth : boolean[]
+    -survival : boolean[]
+    +{static} parse(name : String, notation : String) : LifeLikeRule
+    +{static} parse(notation : String) : LifeLikeRule
+    +nextState(alive : boolean, aliveNeighbours : int) : boolean
+    +getName() : String
+    +getNotation() : String
+  }
+  class RuleLibrary <<utility>> {
+    +{static} CONWAY : Rule
+    +{static} HIGH_LIFE : Rule
+    +{static} DAY_AND_NIGHT : Rule
+    +{static} SEEDS : Rule
+    +{static} all() : List<Rule>
+  }
+}
+
+package neighborhood {
+  interface Neighborhood {
+    +getOffsets() : List<Position>
+    +getName() : String
+    +size() : int
+  }
+  abstract class AbstractNeighborhood {
+    -name : String
+    -offsets : List<Position>
+    #AbstractNeighborhood(name : String, offsets : List<Position>)
+    +getOffsets() : List<Position>
+    +getName() : String
+  }
+  class MooreNeighborhood {
+    +MooreNeighborhood()
+  }
+  class VonNeumannNeighborhood {
+    +VonNeumannNeighborhood()
+  }
+}
+
+package topology {
+  interface Topology {
+    +resolve(x : int, y : int, width : int, height : int) : Position
+    +getName() : String
+  }
+  abstract class AbstractTopology {
+    -name : String
+    #{abstract} wrapsHorizontally() : boolean
+    #{abstract} wrapsVertically() : boolean
+    +resolve(x : int, y : int, width : int, height : int) : Position
+    -{static} resolveAxis(value : int, size : int, wrap : boolean) : int
+  }
+  class BoundedTopology {
+    #wrapsHorizontally() : boolean
+    #wrapsVertically() : boolean
+  }
+  class ToroidalTopology {
+    #wrapsHorizontally() : boolean
+    #wrapsVertically() : boolean
+  }
+  class CylindricalTopology {
+    #wrapsHorizontally() : boolean
+    #wrapsVertically() : boolean
+  }
+}
+
+package pattern {
+  enum PatternCategory {
+    STILL_LIFE
+    OSCILLATOR
+    SPACESHIP
+    METHUSELAH
+    GUN
+    --
+    -displayName : String
+    +getDisplayName() : String
+  }
+  class Pattern <<final>> {
+    -name : String
+    -description : String
+    -cells : List<Position>
+    -width : int
+    -height : int
+    +{static} fromPlaintext(name, category, description, rows) : Pattern
+    +rotateClockwise() : Pattern
+    +flipHorizontal() : Pattern
+    +getCells() : List<Position>
+    +hasSameShape(other : Pattern) : boolean
+  }
+  class PatternLibrary <<utility>> {
+    +{static} GLIDER : Pattern
+    +{static} PULSAR : Pattern
+    +{static} GOSPER_GLIDER_GUN : Pattern
+    +{static} all() : List<Pattern>
+    +{static} byCategory(c : PatternCategory) : List<Pattern>
+    +{static} findByName(name : String) : Optional<Pattern>
+  }
+}
+
+package simulation {
+  class Simulation {
+    -board : Board
+    -buffer : Board
+    -rule : Rule
+    -topology : Topology
+    -neighborhood : Neighborhood
+    -generation : long
+    -listeners : List<SimulationListener>
+    +Simulation(width : int, height : int)
+    +step() : boolean
+    +step(count : int)
+    +countAliveNeighbours(x : int, y : int) : int
+    +setCell(x : int, y : int, alive : boolean)
+    +toggleCell(x : int, y : int)
+    +placePattern(p : Pattern, x : int, y : int)
+    +clear()
+    +randomize(density : double, random : Random)
+    +resize(width : int, height : int)
+    +setRule(rule : Rule)
+    +setTopology(topology : Topology)
+    +setNeighborhood(n : Neighborhood)
+    +getBoard() : BoardView
+    +snapshot() : Board
+    +getGeneration() : long
+    +getPopulation() : int
+    +addListener(l : SimulationListener)
+    +removeListener(l : SimulationListener)
+  }
+  interface SimulationListener {
+    +boardChanged(s : Simulation)
+    +generationAdvanced(s : Simulation)
+    +settingsChanged(s : Simulation)
+  }
+}
+
+package console {
+  class ConsoleRenderer {
+    -alive : char
+    -dead : char
+    +renderBoard(board : BoardView) : String
+    +render(s : Simulation) : String
+  }
+  class ConsoleApp {
+    -simulation : Simulation
+    -renderer : ConsoleRenderer
+    +{static} main(args : String[])
+    +runInteractive(in : BufferedReader)
+    +runDemo()
+  }
+}
+
+' dziedziczenie i realizacja interfejsów
+BoardView <|.. Board
+Rule <|.. LifeLikeRule
+Neighborhood <|.. AbstractNeighborhood
+AbstractNeighborhood <|-- MooreNeighborhood
+AbstractNeighborhood <|-- VonNeumannNeighborhood
+Topology <|.. AbstractTopology
+AbstractTopology <|-- BoundedTopology
+AbstractTopology <|-- ToroidalTopology
+AbstractTopology <|-- CylindricalTopology
+' kompozycja, agregacja, zależności
+Simulation "1" *-- "2" Board : plansza i bufor
+Simulation "1" o-- "1" Rule
+Simulation "1" o-- "1" Topology
+Simulation "1" o-- "1" Neighborhood
+Simulation "1" o-- "*" SimulationListener : obserwatorzy
+Simulation ..> Pattern : wstawia
+Pattern "1" *-- "1..*" Position
+Pattern --> PatternCategory
+AbstractNeighborhood "1" *-- "*" Position : przesunięcia
+RuleLibrary ..> LifeLikeRule : tworzy
+PatternLibrary ..> Pattern : tworzy
+ConsoleApp *-- Simulation
+ConsoleApp *-- ConsoleRenderer
+ConsoleRenderer ..> BoardView
+@enduml
