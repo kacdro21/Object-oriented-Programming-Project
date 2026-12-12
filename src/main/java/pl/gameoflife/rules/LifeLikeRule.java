@@ -7,11 +7,8 @@ import java.util.regex.Pattern;
 
 /**
  * Reguła z rodziny "Life-like" zapisywana w notacji B/S (Birth/Survival).
- * <p>
  * Przykład: {@code B3/S23} — martwa komórka ożywa przy dokładnie 3 sąsiadach,
  * a żywa przeżywa przy 2 lub 3 sąsiadach. To klasyczna gra w życie Conwaya.
- *
- * @author Drobnik, Karpowicz
  */
 public final class LifeLikeRule implements Rule {
 
@@ -34,7 +31,6 @@ public final class LifeLikeRule implements Rule {
     /**
      * Metoda wytwórcza tworząca regułę z zapisu tekstowego.
      * Akceptowane formy: {@code B3/S23}, {@code b3/s23}, {@code S23/B3}.
-     *
      * @throws IllegalArgumentException gdy zapis jest niepoprawny
      */
     public static LifeLikeRule parse(String name, String notation) {
